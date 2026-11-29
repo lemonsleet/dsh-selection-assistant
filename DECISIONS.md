@@ -162,3 +162,13 @@
 **选择**：把 2FA 主因子改为认证器 App（TOTP），它能在 CLI 里产生一次性验证码。安全密钥保留作登录备用。
 **否决**：用恢复码当 OTP（2026-11-29 试过——恢复码只能用于登录恢复，不能授权发布，且用它登录会触发 npm 72 小时预防性停用，账号进入只读模式）；连续重试直到成功（每次失败都加重风控计数，是本次停用的直接原因）；换新账号（包名会变成 `@新用户名/...`，与 GitHub 仓库不一致，且新账号同样触发首发热度检查）。
 **影响**：`TASKS.md` 发布步骤；发布前必须先用 `Invoke-WebRequest -Method Put` 探测写权限（期望 400，而非 401/403/404），确认有权限再 `npm publish`，不要盲试。
+
+---
+
+## D-017 · 包管理器用 pnpm，不用 npm
+
+**日期**：2026-11-29
+**问题**：仓库里同时出现 `pnpm-lock.yaml` 与 `package-lock.json`，README 写的是 `npm install`。当时判断 pnpm 是过期遗留物，归档了 `pnpm-lock.yaml` 改用 npm —— 这个判断是错的。
+**选择**：还原 pnpm 并重新生成 lockfile，加 `packageManager: "pnpm@10.15.1"` 锁定版本，`.gitignore` 屏蔽 `package-lock.json`。
+**否决**：继续用 npm（`node_modules` 本身是 pnpm 结构——有 `.pnpm/` 与 `.modules.yaml`；npm 读这个布局生成的 `package-lock.json` 里写着 `"resolved": "node_modules/.pnpm/esbuild@0.25.12/..."` 配 `"link": true`，指向本地软链路径，干净机器上 `npm ci` 必然失败）；同时保留两个 lockfile（两份锁文件描述同一棵树，早晚不一致）。
+**影响**：`package.json`、`.gitignore`、`README.md` / `README.en.md` 的开发命令。判断包管理器的依据是 `node_modules` 的实际结构，不是 lockfile 的修改时间——时间早只说明它没被无谓地重写。

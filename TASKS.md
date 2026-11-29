@@ -77,7 +77,7 @@
 - [x] README 配图换成真实截图，中英各一套
 - [x] `preview.mjs` 支持 `PREVIEW_LOCALE=en` 出英文界面
 - [x] 同步本机 profile 依赖键与 junction，清除旧 `@local` 链接
-- [x] 归档过期 `pnpm-lock.yaml`，统一用 npm
+- [x] 包管理器统一为 **pnpm**（`packageManager: "pnpm@10.15.1"`，`pnpm-lock.yaml` 已重新生成并通过 `--frozen-lockfile`）。归档畸形的 `package-lock.json` 到 `_archive/2026-11-29-npm-lock-revert/`，见 D-017
 
 ## 六、发布（阻塞中）
 

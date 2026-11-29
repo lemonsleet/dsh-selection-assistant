@@ -27,6 +27,7 @@
   "publishConfig": {
     "access": "public"
   },
+  "packageManager": "pnpm@10.15.1",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",

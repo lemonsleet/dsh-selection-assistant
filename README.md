@@ -142,8 +142,8 @@ DSH 自带的「引用」按钮已被本插件接管并替换成空单元格，�
 源码、构建、测试、架构说明见 [`AGENTS.md`](./AGENTS.md) 与 [`docs/`](./docs)。
 
 ```bash
-npm install && npm run build   # 生成 index.js 与 client.js
-npm run check                  # 类型检查 + 产物一致性 + 测试
+pnpm install && pnpm build     # 生成 index.js 与 client.js
+pnpm check                     # 类型检查 + 产物一致性 + 测试
 ```
 
 `index.js` 与 `client.js` 是构建产物，不要手改。设计与数值规格在 [`docs/SPEC.md`](./docs/SPEC.md)，取舍理由在 [`DECISIONS.md`](./DECISIONS.md)。

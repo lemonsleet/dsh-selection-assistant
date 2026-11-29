@@ -142,8 +142,8 @@ DSH's built-in **Quote** button is taken over and replaced with an empty cell, s
 Sources, build, tests and architecture are described in [`AGENTS.md`](./AGENTS.md) and [`docs/`](./docs).
 
 ```bash
-npm install && npm run build   # produces index.js and client.js
-npm run check                  # type check + artifact consistency + tests
+pnpm install && pnpm build     # produces index.js and client.js
+pnpm check                     # type check + artifact consistency + tests
 ```
 
 `index.js` and `client.js` are build artifacts — do not edit them by hand. Design values live in [`docs/SPEC.md`](./docs/SPEC.md); the reasoning behind the choices is in [`DECISIONS.md`](./DECISIONS.md).
