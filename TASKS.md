@@ -7,14 +7,27 @@
 
 ## 进行中
 
-**发布到插件市场**。代码与元数据已改造到位，剩下三步都需要账号权限，我无法代做：
+**发布到插件市场**。代码与元数据已就绪，卡在 npm 账号停用。
 
-- [ ] **1. 建 GitHub 仓库**：`github.com/lemonsleet/dsh-selection-assistant`，公开。
-  初始化 `git init` 并首次提交（当前目录还不是 git 仓库）。`package.json` 里的 `repository` 已按这个地址写好，若实际地址不同需同步改。
-- [ ] **2. 发布 npm**：`npm login` 后 `npm publish`（当前 npm 未登录，`npm whoami` 报 ENEEDAUTH）。
-  `publishConfig.access: "public"` 已写在 `package.json` 里，不必再带 `--access public`；scope 包若不声明这一项会默认私有，市场就装不了。`prepublishOnly` 会自动跑 `check` + `build`。
-- [ ] **3. 提交收录**：填 <https://github.com/polang233/dsh-plugin-index/issues/new?template=plugin-add.yml>。
-  市场要求：公开源码 + 可安装的 npm 版本 + 明确许可证，有自己的图标与完善描述者优先。当前三项均已满足（MIT、`icon.svg`、双语 `meta.description`）。
+### 阻塞：npm 账号预防性停用
+
+2026-11-29 用恢复码登录 npm 网站，触发预防性保护，账号 `lemonsleet` 进入**只读模式 72 小时**。
+
+- 解除时间：**2026-12-02 03:44 UTC = 北京时间 12-02 11:44**
+- 期间：可浏览/安装，**不能发布、不能建 token、不能改设置**
+- 官方说明：恢复码登录属安全敏感操作，72 小时自动解除，**无需申诉**；提前联系 support 无效（邮件第 7 条写明窗口结束后仍有问题才联系）
+
+**根因记录**（避免重犯）：账号 2FA 用的是**安全密钥**（WebAuthn），无法产生 CLI 所需的 6 位 TOTP，于是走恢复码登录 → 触发停用。后续若需 CLI 发布，应在浏览器创建**勾选 Bypass 2FA 的 granular token**；若要换 2FA 类型，选**认证器 App（TOTP）**，它会给出可扫的二维码。
+
+### 解除后按顺序做
+
+- [x] **1. GitHub 仓库**：<https://github.com/lemonsleet/dsh-selection-assistant>，已公开，`main` 分支已推送。
+- [ ] **2. 解除后第一件事：重设 2FA 为认证器 App**
+  停用窗口内无法修改。窗口结束后去 <https://www.npmjs.com/settings/lemonsleet/profile> → 双因素身份验证 → 修改，改为 TOTP 并扫码。**同时重新生成恢复码**——旧的 5 个已在对话中暴露。
+- [ ] **3. 发布 npm**：`npm publish`（`publishConfig.access: "public"` 已就位，`prepublishOnly` 自动跑 `check` + `build`）。
+  发布前先确认写权限，避免又一轮失败重试：`Invoke-WebRequest -Method Put` 探测应返回 **400**（认证通过、body 不合法），而不是 401/403/404。
+- [ ] **4. 提交收录**：<https://github.com/polang233/dsh-plugin-index/issues/new?template=plugin-add.yml>
+  表单只要求「npm 包名**或**仓库地址」，两者不同名不影响。截图可选，可拖入 `docs/images/` 里的真实截图（1–6 张，每张配一句说明）。
 
 ## 待确认
 

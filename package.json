@@ -1,6 +1,6 @@
 {
   "name": "@lemonsleet/dsh-selection-assistant",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "Select text in a DSH conversation and four actions appear under it: quote, translate, explain, or ask a follow-up. Nothing is sent until you click one.",
   "license": "MIT",
   "author": "lemonsleet",
