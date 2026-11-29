@@ -1,0 +1,1038 @@
+/*
+ * Selection assistant panel styles.
+ *
+ * Every colour is a host design token (--dsw-*, --ds-*) so the panel follows the
+ * product's light and dark themes with no second palette to keep in sync. Two
+ * deliberate departures, both documented where they occur:
+ *
+ *  - auxiliary 11-12px text uses the secondary label token rather than the
+ *    tertiary one, because the tertiary token does not reach 4.5:1 on the light
+ *    surface and these sizes are below the large-text exemption;
+ *  - the popover shadow is spelled out rather than taken from --dsw-shadow-lv3,
+ *    because the panel must read as floating above the transcript instead of as
+ *    a second modal layer.
+ *
+ * Class names are prefixed `sa-` so nothing here can collide with the host's own
+ * stylesheets or another plugin's.
+ */
+
+.sa-panel {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  width: 420px;
+  max-width: calc(100vw - 24px);
+  overflow: hidden;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-specific-menu);
+  color: var(--dsw-alias-label-primary);
+  font-family: var(--dsw-font-family);
+  font-size: 14px;
+  line-height: 1.6;
+  transform-origin: var(--sa-origin, 50% 0%);
+  box-shadow:
+    0 14px 38px -12px rgb(20 28 45 / 22%),
+    0 3px 10px -2px rgb(20 28 45 / 8%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  animation: sa-in var(--ds-transition-duration) cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/*
+ * The drag handle occupies the header's top edge, which is also where the mode
+ * buttons start. It is a thin band rather than a full row so it never covers a
+ * control: a press on a button must stay a press on that button.
+ */
+.sa-grip {
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 1;
+  height: 10px;
+  cursor: grab;
+}
+
+.sa-grip:active {
+  cursor: grabbing;
+}
+
+.sa-panel:hover .sa-grip::after {
+  opacity: 1;
+}
+
+.sa-grip::after {
+  display: block;
+  width: 30px;
+  height: 3px;
+  margin: 4px auto 0;
+  border-radius: 2px;
+  background: var(--dsw-alias-border-l3);
+  opacity: 0;
+  transition: opacity var(--ds-transition-duration) var(--ds-ease-in-out);
+  content: '';
+}
+
+.sa-panel:focus {
+  outline: none;
+}
+
+.sa-panel[data-closing='true'] {
+  animation: sa-out var(--ds-transition-duration-fast) var(--ds-ease-in-out) both;
+}
+
+@keyframes sa-in {
+  from { opacity: 0; transform: translateY(-3px) scale(0.988); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes sa-out {
+  to { opacity: 0; transform: translateY(-2px) scale(0.992); }
+}
+
+/* A browser without backdrop-filter gets an opaque surface rather than the
+   half-transparent menu token over unreadable content. */
+@supports not (backdrop-filter: blur(1px)) {
+  .sa-panel {
+    background: var(--dsw-alias-bg-layer-1);
+  }
+}
+
+/* ---------- the three-action bubble ---------- */
+
+/*
+ * What a selection produces: three buttons, nothing else (SPEC 搂3, 搂12.3).
+ *
+ * It sits beside the highlighted text rather than over it, and it carries no
+ * answer 鈥?its whole job is to turn "something is selected" into a click that
+ * says what to do. Every pixel here costs nothing to show, which is the point.
+ */
+.sa-bubble {
+  position: fixed;
+  z-index: 61;
+  display: inline-flex;
+  /* 1px and 3px sit outside the spacing scale on purpose (AGENTS 搂2.3 records
+   * the exception). This strip's width is measured and then used to place it
+   * against the selection, so its padding and gaps are not decoration 鈥?they
+   * are the numbers `placeBubble` computes with. Rounding them to the scale
+   * would move every bubble and gain nothing a reader can see. */
+  gap: 1px;
+  align-items: center;
+  padding: 3px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-layer-1);
+  box-shadow: var(--dsw-shadow-lv2);
+  animation: sa-bubble-in var(--ds-transition-duration) cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes sa-bubble-in {
+  from { opacity: 0; transform: translateY(-2px); }
+  to { opacity: 1; transform: none; }
+}
+
+.sa-bub-act {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  height: 26px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background var(--ds-transition-duration-fast) var(--ds-ease-in-out),
+    color var(--ds-transition-duration-fast) var(--ds-ease-in-out);
+}
+
+.sa-bub-act:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-primary);
+}
+
+.sa-bub-act svg {
+  display: block;
+  flex: none;
+  width: 13px;
+  height: 13px;
+}
+
+/* Quote is the only action here that costs nothing, so it reads as the lighter
+   one: no accent tint at all. The analysis actions keep the neutral label colour
+   until hovered 鈥?none of them is the "right" answer in advance. */
+.sa-bub-act[disabled] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.sa-bub-act[disabled]:hover {
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+}
+
+/* A hairline between actions, drawn on the later one so it never leads the row. */
+.sa-bub-act + .sa-bub-act {
+  position: relative;
+}
+
+.sa-bub-act + .sa-bub-act::before {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: -1px;
+  width: 1px;
+  background: var(--dsw-alias-border-l1);
+  content: '';
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sa-bubble {
+    animation: none;
+  }
+}
+
+/* ---------- selection highlight ---------- */
+
+/*
+ * The wash sits under the text, not over it: a low-opacity accent mixed into the
+ * page reads as "this is what I asked about" while the words stay black on white.
+ * `pointer-events: none` keeps the transcript selectable and clickable.
+ */
+.sa-mark-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  pointer-events: none;
+}
+
+.sa-mark {
+  position: absolute;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary-new-colorprimary-new-color) 16%, transparent);
+  box-shadow: inset 0 -1.5px 0 0 var(--dsw-alias-brand-primary-new-colorprimary-new-color);
+  animation: sa-mark-in var(--ds-transition-duration) cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* A frozen highlight is quieter: the panel is pinned, so the reading anchor is
+   already established and a strong wash would just compete with the text. */
+.sa-mark[data-pinned='true'] {
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary-new-colorprimary-new-color) 10%, transparent);
+}
+
+@keyframes sa-mark-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sa-mark {
+    animation: none;
+  }
+}
+
+/* ---------- header ---------- */
+
+.sa-head {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 8px 10px 10px;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+}
+
+.sa-modes {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.sa-mode {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  /* The icon is wrapped in a span by the renderer, so the span must not add its
+     own baseline: `line-height: 1` plus `display: inline-flex` on every wrapper
+     keeps the glyph centred against the cap height instead of the font box. */
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background var(--ds-transition-duration-fast) var(--ds-ease-in-out),
+    color var(--ds-transition-duration-fast) var(--ds-ease-in-out);
+}
+
+.sa-mode:hover {
+  color: var(--dsw-alias-label-primary);
+}
+
+.sa-mode[aria-selected='true'] {
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  box-shadow: var(--dsw-shadow-lv1);
+}
+
+/* Every icon wrapper in the panel: a flex box that owns the glyph, so the SVG
+   is laid out by the parent's `align-items` rather than by text baseline. */
+.sa-mode > span,
+.sa-btn > span,
+.sa-icon > span,
+.sa-send > span {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.sa-mode svg,
+.sa-btn svg,
+.sa-icon svg,
+.sa-send svg {
+  display: block;
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.sa-head-end {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  margin-left: auto;
+}
+
+.sa-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--dsw-radius-xs);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  line-height: 1;
+  cursor: pointer;
+  transition: background var(--ds-transition-duration-fast) var(--ds-ease-in-out);
+}
+
+.sa-icon:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-primary);
+}
+
+.sa-icon[aria-pressed='true'] {
+  background: var(--dsw-alias-interactive-bg-active);
+  color: var(--dsw-alias-label-primary);
+}
+
+.sa-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* ---------- source line ---------- */
+
+.sa-source {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 14px 0;
+}
+
+.sa-source-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sa-source-text mark {
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font-weight: 500;
+  box-shadow: inset 0 -1.5px 0 var(--dsw-alias-brand-primary-new-colorprimary-new-color);
+}
+
+.sa-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: var(--dsw-radius-xs);
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---------- body ---------- */
+
+.sa-body {
+  flex: 1 1 auto;
+  /* A panel that collapses to one line the moment an answer is short makes the
+     reader feel the tool is broken, and a one-line window cannot show a
+     translated sentence plus its note. The floor is measured in lines, not
+     pixels: roughly three lines of body copy plus the section padding. */
+  min-height: 96px;
+  padding: 10px 14px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--dsw-alias-border-l3) transparent;
+  scrollbar-width: thin;
+}
+
+.sa-body:focus {
+  outline: none;
+}
+
+.sa-body::-webkit-scrollbar {
+  width: 8px;
+}
+
+.sa-body::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background: var(--dsw-alias-border-l3);
+  background-clip: padding-box;
+}
+
+/*
+ * The translation itself.
+ *
+ * 18px at weight 500, exactly as the spec's 搂4.0 table states: the translation is
+ * the only thing in this panel that is content rather than chrome, and at 16px it
+ * read like a second line of body copy. Chinese output drops to 16px because Han
+ * glyphs carry more ink per em and 18px of Han is visibly heavier than 18px of
+ * Latin at the same weight.
+ */
+.sa-trans {
+  margin: 0;
+  color: var(--dsw-alias-label-primary);
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: -0.011em;
+  white-space: pre-wrap;
+}
+
+.sa-trans[data-cjk='true'] {
+  font-size: 16px;
+}
+
+/*
+ * The route label above a translation.
+ *
+ * It answers "where did this come from" before the reader has read a word of the
+ * answer, so it is small, tinted, and set apart 鈥?never competing with the
+ * translation itself.
+ */
+.sa-trans-head {
+  margin: 0 0 6px;
+}
+
+.sa-trans-head span {
+  padding: 2px 6px;
+  border-radius: var(--dsw-radius-xs);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary-new-colorprimary-new-color) 10%, transparent);
+  color: color-mix(in srgb, var(--dsw-alias-brand-primary-new-colorprimary-new-color) 80%, var(--dsw-alias-label-primary));
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+/* Shape, language and size under the translation: facts, so tabular figures.
+ * 6px rather than the design source's 7px, to stay on the spacing scale
+ * (AGENTS 搂2.3); the difference is one pixel at this size. */
+.sa-trans-meta {
+  margin: 6px 0 0;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+
+/*
+ * The context note: the sentence that says how the term is used here.
+ *
+ * panel.html has no left border here 鈥?just secondary text at 12px. The border
+ * was a divergence that read as a blockquote and competed with the translation
+ * for structure; removing it matches the design's flat four-layer stack.
+ */
+.sa-trans-note {
+  margin: 8px 0 0;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+/* ---------- streaming indicator ---------- */
+
+/*
+ * The live "still working" mark.
+ *
+ * It stands where the thinking block used to be, and the difference is the point:
+ * the model's reasoning is not shown at all (D-013). While a reasoning route
+ * thinks, the reader gets three pulsing dots and a label 鈥?enough to know the
+ * request is alive, nothing to read, and no half-formed deliberation on screen
+ * that could be mistaken for the answer.
+ *
+ * It is `role="status"` with the label in text rather than a tooltip, because the
+ * dots alone say nothing to a screen reader and stop moving under
+ * `prefers-reduced-motion` 鈥?the words are what survives that downgrade.
+ */
+.sa-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.sa-live-dots {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.sa-live-dots i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentcolor;
+  opacity: 0.35;
+  animation: sa-pulse 1.2s var(--ds-ease-in-out) infinite;
+}
+
+.sa-live-dots i:nth-child(2) { animation-delay: 0.15s; }
+.sa-live-dots i:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes sa-pulse {
+  0%, 100% { opacity: 0.3; transform: scale(0.9); }
+  40% { opacity: 1; transform: scale(1); }
+}
+
+/* ---------- long-selection confirmation ---------- */
+
+/*
+ * The one deliberate interruption in the panel.
+ *
+ * It appears only above 2000 characters, and it exists to make a costly action
+ * visible before it happens: the size, in the same unit the source line uses, and
+ * two plain buttons. Softly tinted rather than alarming 鈥?a long selection is
+ * usually a real intent, just an expensive one.
+ */
+.sa-confirm {
+  padding: 6px 0 2px;
+}
+
+.sa-confirm-title {
+  margin: 0 0 4px;
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sa-confirm-body {
+  margin: 0 0 12px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+
+.sa-confirm-acts {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+/* ---------- empty follow-up thread ---------- */
+
+.sa-ask-empty {
+  padding: 2px 0 4px;
+}
+
+.sa-ask-hint {
+  margin: 0 0 10px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.sa-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* While the questions are being written: three pill-shaped placeholders, sized
+   like the chips they will become so the thread does not jump. */
+.sa-chip-skeleton {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sa-chip-skeleton i {
+  display: block;
+  height: 26px;
+  border-radius: 13px;
+  background: linear-gradient(
+    90deg,
+    var(--dsw-alias-interactive-bg-hover),
+    var(--dsw-alias-interactive-bg-active),
+    var(--dsw-alias-interactive-bg-hover)
+  );
+  background-size: 200% 100%;
+  animation: sa-shimmer 1.4s var(--ds-ease-in-out) infinite;
+}
+
+.sa-chip-skeleton i:nth-child(1) { width: 128px; }
+.sa-chip-skeleton i:nth-child(2) { width: 104px; }
+.sa-chip-skeleton i:nth-child(3) { width: 86px; }
+
+/*
+ * A suggested question. Pill-shaped and quiet: three of them sit together, so any
+ * weight here would outshout the input row they are meant to feed.
+ */
+.sa-suggest {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 13px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    background var(--ds-transition-duration-fast) var(--ds-ease-in-out),
+    color var(--ds-transition-duration-fast) var(--ds-ease-in-out),
+    border-color var(--ds-transition-duration-fast) var(--ds-ease-in-out);
+}
+
+.sa-suggest:hover {
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary-new-colorprimary-new-color) 30%, transparent);
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-primary);
+}
+
+.sa-note {
+  margin: 8px 0 0;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.sa-lead {
+  margin: 0 0 10px;
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.sa-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sa-list li {
+  display: flex;
+  gap: 8px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.sa-list li::before {
+  flex: none;
+  width: 3px;
+  margin: 8px 0;
+  border-radius: 2px;
+  background: var(--dsw-alias-brand-primary-new-colorprimary-new-color);
+  content: '';
+}
+
+.sa-answer {
+  margin: 0;
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.sa-a {
+  margin: 0;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.sa-caret {
+  display: inline-block;
+  width: 1.5px;
+  height: 1em;
+  margin-left: 2px;
+  background: var(--dsw-alias-brand-primary-new-colorprimary-new-color);
+  vertical-align: -0.16em;
+  animation: sa-blink 1s steps(2) infinite;
+}
+
+@keyframes sa-blink {
+  0%, 50% { opacity: 1; }
+  51%, 100% { opacity: 0; }
+}
+
+/* ---------- thread ---------- */
+
+.sa-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sa-q {
+  align-self: flex-end;
+  max-width: 86%;
+  padding: 6px 10px;
+  border-radius: var(--dsw-radius-md) var(--dsw-radius-md) 3px var(--dsw-radius-md);
+  /* SPEC 搂4.1: the question bubble is the accent at 12%, not the generic
+   * interactive fill. The latter read as a disabled button rather than a chat
+   * turn and was one of the visible differences from panel.html. */
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary-new-colorprimary-new-color) 12%, transparent);
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+/* ---------- states ---------- */
+
+.sa-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 0 2px;
+}
+
+.sa-skeleton i {
+  display: block;
+  height: 11px;
+  border-radius: 3px;
+  background: linear-gradient(
+    90deg,
+    var(--dsw-alias-interactive-bg-hover),
+    var(--dsw-alias-interactive-bg-active),
+    var(--dsw-alias-interactive-bg-hover)
+  );
+  background-size: 200% 100%;
+  animation: sa-shimmer 1.4s var(--ds-ease-in-out) infinite;
+}
+
+.sa-skeleton i:nth-child(1) { width: 58%; height: 17px; }
+.sa-skeleton i:nth-child(2) { width: 96%; }
+.sa-skeleton i:nth-child(3) { width: 72%; }
+
+@keyframes sa-shimmer {
+  from { background-position: 120% 0; }
+  to { background-position: -60% 0; }
+}
+
+.sa-empty {
+  padding: 16px 4px;
+  text-align: center;
+}
+
+.sa-empty h4 {
+  margin: 0 0 6px;
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sa-empty p {
+  max-width: 32ch;
+  margin: 0 auto;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.sa-empty-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  margin-top: 14px;
+}
+
+.sa-error {
+  display: flex;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-state-error-primary) 22%, transparent);
+  border-radius: var(--dsw-radius-sm);
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 7%, transparent);
+}
+
+.sa-error svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.sa-error p {
+  margin: 0;
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* The reason line is the one that makes a failure actionable, so it gets the
+ * readable secondary colour rather than the faint one the keep-line uses. */
+.sa-error-body {
+  min-width: 0;
+}
+
+.sa-error-reason {
+  margin-top: 4px !important;
+  color: var(--dsw-alias-label-secondary) !important;
+  font-size: 11.5px !important;
+  overflow-wrap: anywhere;
+}
+
+.sa-error-label {
+  color: var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));
+}
+
+.sa-error-keep {
+  margin-top: 4px !important;
+  color: var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary)) !important;
+  font-size: 11px !important;
+}
+
+/* ---------- footer ---------- */
+
+.sa-foot {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  align-items: center;
+  padding: 8px 10px;
+  border-top: 1px solid var(--dsw-alias-border-l1);
+  background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 42%, transparent);
+}
+
+.sa-spacer {
+  flex: 1;
+}
+
+.sa-btn {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--dsw-radius-sm);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background var(--ds-transition-duration-fast) var(--ds-ease-in-out),
+    color var(--ds-transition-duration-fast) var(--ds-ease-in-out);
+}
+
+.sa-btn:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-primary);
+}
+
+.sa-btn[data-accent='true'] {
+  color: var(--dsw-alias-brand-primary-new-colorprimary-new-color);
+}
+
+.sa-btn[data-accent='true']:hover {
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary-new-colorprimary-new-color) 10%, transparent);
+}
+
+.sa-btn[disabled] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.sa-retry {
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.sa-retry:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+/* ---------- follow-up row ---------- */
+
+.sa-ask {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  align-items: flex-end;
+  padding: 8px 10px;
+  border-top: 1px solid var(--dsw-alias-border-l1);
+  background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 42%, transparent);
+}
+
+.sa-ask textarea {
+  flex: 1;
+  min-width: 0;
+  max-height: 76px;
+  padding: 4px 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.6;
+  resize: none;
+}
+
+.sa-ask textarea::placeholder {
+  color: var(--dsw-alias-label-secondary);
+}
+
+.sa-send {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-brand-primary-new-colorprimary-new-color);
+  color: var(--dsw-alias-label-primary-foreground, #fff);
+  cursor: pointer;
+  transition: transform var(--ds-transition-duration-fast) var(--ds-ease-in-out);
+}
+
+.sa-send[disabled] {
+  opacity: 0.32;
+  cursor: not-allowed;
+}
+
+.sa-send:active:not([disabled]) {
+  transform: scale(0.94);
+}
+
+.sa-send svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* ---------- focus, motion, touch ---------- */
+
+.sa-panel :focus-visible {
+  border-radius: var(--dsw-radius-xs);
+  outline: 2px solid var(--dsw-alias-brand-primary-new-colorprimary-new-color);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sa-panel,
+  .sa-skeleton i,
+  .sa-caret,
+  .sa-live-dots i {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+
+  /* The dots stop moving here, so the label alone has to carry the meaning. The
+     indicator must not collapse to nothing once the animation is gone. */
+  .sa-live-dots i {
+    opacity: 0.6;
+  }
+
+  .sa-panel {
+    transform: none !important;
+  }
+}
+
+@media (pointer: coarse) {
+  .sa-icon { width: 36px; height: 36px; }
+  .sa-btn { height: 34px; padding: 0 12px; }
+  .sa-send { width: 34px; height: 34px; }
+  .sa-mode { height: 32px; }
+
+  /* The visual sizes above stay below the 44px touch target, so each control
+     gains an invisible 4-6px hit extension instead of growing. */
+  .sa-icon,
+  .sa-btn,
+  .sa-send,
+  .sa-mode,
+  .sa-retry {
+    position: relative;
+  }
+
+  .sa-icon::after,
+  .sa-btn::after,
+  .sa-send::after,
+  .sa-mode::after,
+  .sa-retry::after {
+    position: absolute;
+    inset: -6px;
+    content: '';
+  }
+}
+
+@media (width < 480px) {
+  .sa-panel {
+    width: calc(100vw - 24px);
+  }
+}

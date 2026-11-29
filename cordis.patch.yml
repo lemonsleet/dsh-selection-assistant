@@ -1,0 +1,13 @@
+# Selection assistant bundle patch.
+#
+# One Host row carries the authenticated analysis routes (`/api/selection-assistant/*`);
+# the browser half ships in ./client.js and needs no Loader row of its own —
+# `dsh.client` in package.json is enough for client-modules to pick it up.
+#
+# No `config` is pinned here: every field has a default (see `Config` in
+# src/host/settings.js), so a reader who wants a different model or a lower
+# token ceiling overrides this row in the profile's own cordis.patch.yml with
+# `- id: selection-assistant` instead of editing a shipped file.
+- insert:
+    - id: selection-assistant
+      name: '@lemonsleet/dsh-selection-assistant'

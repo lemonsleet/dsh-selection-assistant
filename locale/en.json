@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Selection assistant",
+    "description": "Select text in a DSH conversation and four actions appear under it: quote, translate, explain, or ask a follow-up. Quote inserts the passage into the composer as a citation. Translate adds part of speech, language and character count plus a one-line context note; explain gives three points. Follow-up opens a multi-turn thread seeded with three suggested questions generated from the selection. The panel sits under the selection, follows it while you scroll, and can be dragged or pinned in place. Keyboard: Esc closes, 1/2/3 switch modes. Uses your current session's model channel, so no API key or model setup is needed.",
+    "detail": "docs/DETAIL.en.md"
+  }
+}
