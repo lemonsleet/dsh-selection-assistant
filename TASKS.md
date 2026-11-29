@@ -1,48 +1,124 @@
 # TASKS.md
 
-> 现在要做什么、卡在哪。**完成即删**——做完的事进 `CHANGELOG.md`，这里不留历史。
-> 只写正在进行的活；没有在做的活就留空，不要用"未来可能"填满它。
+> 任务清单。**做完的画勾保留，不删除**——这份文件同时是待办和已完成记录，翻一遍能看出项目走到哪一步。
+> 条目只写"做什么"和必要的上下文；取舍理由进 `DECISIONS.md`，用户可感知的变化进 `CHANGELOG.md`。
 
 ---
 
-## 进行中
+## 总览
 
-**发布到插件市场**。代码与元数据已就绪，卡在 npm 账号停用。
+| 阶段 | 状态 |
+|---|---|
+| 实现与测试 | ✅ 完成（170 项测试） |
+| 文档 | ✅ 完成（五份主文档 + 双语 README + 双语详情页） |
+| 市场合规 | ✅ 完成（MIT、图标、双语描述、真实截图） |
+| GitHub 仓库 | ✅ 完成（已公开并推送） |
+| npm 发布 | ⛔ **阻塞中**，2026-12-02 11:44 解除 |
+| 市场收录 | ⏸ 等 npm 发布后 |
 
-### 阻塞：npm 账号预防性停用
+---
 
-2026-11-29 用恢复码登录 npm 网站，触发预防性保护，账号 `lemonsleet` 进入**只读模式 72 小时**。
+## 一、核心实现
+
+- [x] 读取 `SPEC.md` 与 `panel.html` 原型，确定插件形态（DSH 插件，非浏览器扩展）
+- [x] Host 半：Cordis 插件，`inject = ['llm', 'connection']`，注册 `/api/selection-assistant/{health,run,suggest}`
+- [x] Client 半：`__ModuleLoader__` 单文件产物，React 保持 external 与宿主共用实例
+- [x] 选区检测：`selectionchange` + 120ms 防抖，不用 `mouseup`（触屏没有）
+- [x] 气泡条：四个动作固定顺序（引用 → 翻译 → 解释 → 追问），位置由实测矩形计算
+- [x] 面板：`createPortal` 挂到 `document.body`，避开 composer 的滚动裁剪
+- [x] 三种模式：翻译 / 解释 / 追问，共用容器，切换不改变尺寸与位置
+- [x] 流式渲染：`text-delta` 累积，`reasoning-delta` 只用于状态判定不渲染
+- [x] 翻译的语境说明用 `<<<NOTE>>>` 分隔，半到达的标记暂扣不画
+- [x] 追问多轮线程，保留最近 6 轮（`slice(-6)`）
+- [x] 问法胶囊：按选区生成三条，失败时兜底不出现空白盒
+- [x] 面板可拖动、可钉住，钉住后不跟随选区、点外部不关闭
+- [x] 键盘：`Esc` 关闭、`1/2/3` 切模式、`Tab` 不逃出面板
+- [x] 无障碍：焦点环、`aria-live`、`prefers-reduced-motion` 覆盖全部动效
+
+## 二、成本控制
+
+- [x] 划词不发请求——意图必须由一次点击确定
+- [x] 结果缓存 `AnswerCache`（MAX_ENTRIES=32），同选区同模式同语言复用
+- [x] `Generation` 计数器 + `AbortController`，换选区立即真正中止在途请求
+- [x] 长选区两级门槛：超过 2000 字符先确认，超过 4000 字符直接拒绝
+- [x] 不接管 `Ctrl/Cmd+C`
+- [x] 发送前 preflight 检查路由可用性（不调模型、不花钱）
+
+## 三、测试
+
+- [x] 170 项测试，覆盖 reducer、定位、Host 路由、成本控制、产物结构
+- [x] 守护测试：`panel.ts` 不出现 `sa-thinking` 与 `state.reasoning`（确保思考不渲染）
+- [x] 守护测试：间距必须落在刻度上，`.sa-bubble` 是唯一例外
+- [x] 守护测试：产物里必须有 suggest 请求，且没有冗余的开始按钮
+- [x] 单复数测试：`countLabel` 在 count=1 时用单数单位
+
+## 四、文档
+
+- [x] `README.md`——使用者视角：装、用、为什么不直接弹面板、省钱的地方、出问题怎么办
+- [x] `README.en.md`——英文版，逐节对应，非摘要
+- [x] `AGENTS.md`——硬规则、边界、反模式、交付前检查
+- [x] `DECISIONS.md`——D-001 至 D-016
+- [x] `CHANGELOG.md`——按 Keep a Changelog 标准，一次发布一条
+- [x] `docs/SPEC.md`——数值权威
+- [x] `docs/streaming.md`——流式链路说明
+- [x] 五份主文档职责不重叠（见 AGENTS §1）
+- [x] 归档过期设计稿到 `_archive/2026-11-28-selection-assistant-docs/`
+
+## 五、市场合规
+
+- [x] 包名去掉 `@local` 作用域，改为 `@lemonsleet/dsh-selection-assistant`
+- [x] 移除 `private: true`，补 `publishConfig.access: "public"`
+- [x] 补 MIT `LICENSE`、`repository` / `homepage` / `bugs` / `author` / `keywords`
+- [x] `cordis.patch.yml` 的 `name` 与 `package.json` 的 `name` 一致
+- [x] 图标 `icon.svg` 重绘为 36×36，**不画背景块**，字面色值（不用 `currentColor`）
+- [x] 双语 `meta.title` / `meta.description`，描述精简到讲"是什么、怎么用"
+- [x] 详情页 `docs/DETAIL.md` + `docs/DETAIL.en.md`，各自恰好一行图片
+- [x] 详情图改为**真实组件截图**内嵌的自包含 SVG（640×300，无 script/style/text/动画/远程资源）
+- [x] README 配图换成真实截图，中英各一套
+- [x] `preview.mjs` 支持 `PREVIEW_LOCALE=en` 出英文界面
+- [x] 同步本机 profile 依赖键与 junction，清除旧 `@local` 链接
+- [x] 归档过期 `pnpm-lock.yaml`，统一用 npm
+
+## 六、发布（阻塞中）
+
+### 阻塞原因
+
+2026-11-29 用**恢复码登录 npm 网站**，触发预防性保护，账号 `lemonsleet` 进入只读模式 72 小时。
 
 - 解除时间：**2026-12-02 03:44 UTC = 北京时间 12-02 11:44**
-- 期间：可浏览/安装，**不能发布、不能建 token、不能改设置**
+- 期间：可浏览/安装，**不能发布、建 token、改设置**
 - 官方说明：恢复码登录属安全敏感操作，72 小时自动解除，**无需申诉**；提前联系 support 无效（邮件第 7 条写明窗口结束后仍有问题才联系）
-
-**根因记录**（避免重犯）：账号 2FA 用的是**安全密钥**（WebAuthn），无法产生 CLI 所需的 6 位 TOTP，于是走恢复码登录 → 触发停用。后续若需 CLI 发布，应在浏览器创建**勾选 Bypass 2FA 的 granular token**；若要换 2FA 类型，选**认证器 App（TOTP）**，它会给出可扫的二维码。
+- 根因：账号 2FA 用的是**安全密钥**（WebAuthn），产不出 CLI 所需的 6 位 TOTP，只能走恢复码 → 触发停用。详见 D-016
 
 ### 解除后按顺序做
 
-- [x] **1. GitHub 仓库**：<https://github.com/lemonsleet/dsh-selection-assistant>，已公开，`main` 分支已推送。
-- [ ] **2. 解除后第一件事：重设 2FA 为认证器 App**
-  停用窗口内无法修改。窗口结束后去 <https://www.npmjs.com/settings/lemonsleet/profile> → 双因素身份验证 → 修改，改为 TOTP 并扫码。**同时重新生成恢复码**——旧的 5 个已在对话中暴露。
-- [ ] **3. 发布 npm**：`npm publish`（`publishConfig.access: "public"` 已就位，`prepublishOnly` 自动跑 `check` + `build`）。
-  发布前先确认写权限，避免又一轮失败重试：`Invoke-WebRequest -Method Put` 探测应返回 **400**（认证通过、body 不合法），而不是 401/403/404。
-- [ ] **4. 提交收录**：<https://github.com/polang233/dsh-plugin-index/issues/new?template=plugin-add.yml>
-  表单只要求「npm 包名**或**仓库地址」，两者不同名不影响。截图可选，可拖入 `docs/images/` 里的真实截图（1–6 张，每张配一句说明）。
+- [x] **GitHub 仓库**：<https://github.com/lemonsleet/dsh-selection-assistant>，已公开，`main` 已推送
+- [ ] **重设 2FA 为认证器 App（TOTP）** ← 第一件事，不是发布
+  <https://www.npmjs.com/settings/lemonsleet/profile> → 双因素身份验证 → 修改 → 选认证器 App → 扫码。
+  **同时重新生成恢复码**——旧的 5 个已在对话中暴露。
+- [ ] **发布 npm**
+  先探测写权限，避免又一轮失败重试：`Invoke-WebRequest -Method Put` 应返回 **400**（认证通过、body 不合法），而非 401/403/404。
+  然后 `npm publish`（`prepublishOnly` 自动跑 `check` + `build`）。
+- [ ] **验证发布结果**：`npm view @lemonsleet/dsh-selection-assistant version` 应返回 `0.1.0`
+- [ ] **验证可安装**：`dsh plugin --profile desktop add @lemonsleet/dsh-selection-assistant` 能装上
+- [ ] **提交收录**：<https://github.com/polang233/dsh-plugin-index/issues/new?template=plugin-add.yml>
+  表单只要求「npm 包名**或**仓库地址」，两者不同名不影响。截图可选，可拖入 `docs/images/` 的真实截图（1–6 张，每张配一句说明）。
 
-## 待确认
+## 七、待验证
 
-- [ ] **重启 DSH 后验证本机安装**：包名改为 `@lemonsleet/dsh-selection-assistant`，profile 依赖键与 junction 已同步（备份在 `_archive/2026-11-29-pkgrename/` 与 `package.json.bak-20261129-*`）。重启后确认插件仍能加载、面板正常。
-- [ ] **英文界面下验证单复数修复**：`countLabel` 新增单数字段，`1 word` / `1 char` 应正确。中文界面行为不变（两个字段填同一个字）。
-- [ ] **市场详情页实际渲染**：两套 SVG（`preview.svg` / `preview.en.svg`）已在浏览器里验证过，但**未在 DSH 插件页里实际看过**。切换界面语言应分别显示中文图与英文图。
-- [ ] **暗色主题**：`preview.mjs` 不支持暗色，面板与截图的暗色观感始终未确认。
-- [ ] 非推理路由验证：在不先吐 `reasoning-delta` 的 provider 上，骨架屏 → 正文的过渡仍正常。
-- [ ] `selection-assistant.log` 已长到 20KB+，确认是否需要清理策略。
+- [ ] **重启 DSH 后确认插件仍能加载**：包名已改为 `@lemonsleet/dsh-selection-assistant`，profile 依赖键与 junction 已同步（备份在 `_archive/2026-11-29-pkgrename/` 与 `package.json.bak-20261129-*`）
+- [ ] **英文界面下验证单复数**：`countLabel` 新增单数字段，`1 word` / `1 char` 应正确；中文行为不变（两字段同字）
+- [ ] **详情页在 DSH 插件页的实际渲染**：两套 SVG 已在浏览器验证，但未在 DSH 里看过；切换界面语言应分别显示中/英图
+- [ ] **暗色主题**：`preview.mjs` 目前只出浅色，面板与截图的暗色观感始终未确认
+- [ ] **非推理路由**：在不先吐 `reasoning-delta` 的 provider 上，骨架屏 → 正文的过渡仍正常
+- [ ] **日志轮转**：`selection-assistant.log` 已长到 20KB+，确认是否需要清理策略
 
 ---
 
 ## 已知边界（不是待办，是设计如此）
 
-- 思考过程**按设计不显示**，见 `DECISIONS.md` D-013。不要因为"等待时显得空"而把它加回来。
-- 追问线程只保留最近 6 轮（`slice(-6)`），更早的轮次从 `history` 中淘汰，这是有意的内存边界。
-- `.sa-bubble` 的 `gap: 1px` 与 `padding: 3px` 不在间距刻度上，见 `AGENTS.md` §2.3——它们参与气泡定位计算，不是装饰。
+- 思考过程**按设计不显示**，见 D-013。不要因为"等待时显得空"而把它加回来。
+- 追问线程只保留最近 6 轮（`slice(-6)`），更早的轮次从 `history` 淘汰，这是有意的内存边界。
+- `.sa-bubble` 的 `gap: 1px` 与 `padding: 3px` 不在间距刻度上，见 AGENTS §2.3——它们参与气泡定位计算，不是装饰。
 - 图标**不画背景块**：Plugin Manager 自己绘制外围方块，自绘会叠成两层并在另一主题下露馅。
+- 包名带 `@lemonsleet` 作用域：无作用域的 `dsh-selection-assistant` 已被他人占用（v0.2.5）。
