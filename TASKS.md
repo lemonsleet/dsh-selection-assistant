@@ -13,8 +13,8 @@
 | 文档 | ✅ 完成（五份主文档 + 双语 README + 双语详情页） |
 | 市场合规 | ✅ 完成（MIT、图标、双语描述、真实截图） |
 | GitHub 仓库 | ✅ 完成（已公开并推送） |
-| npm 发布 | ⛔ **阻塞中**，2026-12-02 11:44 解除 |
-| 市场收录 | ⏸ 等 npm 发布后 |
+| npm 发布 | ✅ 完成（0.1.0 已发布并验证可安装） |
+| 市场收录 | ⏸ 待提交 Issue |
 
 ---
 
@@ -79,30 +79,37 @@
 - [x] 同步本机 profile 依赖键与 junction，清除旧 `@local` 链接
 - [x] 包管理器统一为 **pnpm**（`packageManager: "pnpm@10.15.1"`，`pnpm-lock.yaml` 已重新生成并通过 `--frozen-lockfile`）。归档畸形的 `package-lock.json` 到 `_archive/2026-11-29-npm-lock-revert/`，见 D-017
 
-## 六、发布（阻塞中）
+## 六、发布
 
-### 阻塞原因
-
-2026-11-29 用**恢复码登录 npm 网站**，触发预防性保护，账号 `lemonsleet` 进入只读模式 72 小时。
-
-- 解除时间：**2026-12-02 03:44 UTC = 北京时间 12-02 11:44**
-- 期间：可浏览/安装，**不能发布、建 token、改设置**
-- 官方说明：恢复码登录属安全敏感操作，72 小时自动解除，**无需申诉**；提前联系 support 无效（邮件第 7 条写明窗口结束后仍有问题才联系）
-- 根因：账号 2FA 用的是**安全密钥**（WebAuthn），产不出 CLI 所需的 6 位 TOTP，只能走恢复码 → 触发停用。详见 D-016
-
-### 解除后按顺序做
+### 已完成
 
 - [x] **GitHub 仓库**：<https://github.com/lemonsleet/dsh-selection-assistant>，已公开，`main` 已推送
-- [ ] **重设 2FA 为认证器 App（TOTP）** ← 第一件事，不是发布
-  <https://www.npmjs.com/settings/lemonsleet/profile> → 双因素身份验证 → 修改 → 选认证器 App → 扫码。
-  **同时重新生成恢复码**——旧的 5 个已在对话中暴露。
-- [ ] **发布 npm**
-  先探测写权限，避免又一轮失败重试：`Invoke-WebRequest -Method Put` 应返回 **400**（认证通过、body 不合法），而非 401/403/404。
-  然后 `npm publish`（`prepublishOnly` 自动跑 `check` + `build`）。
-- [ ] **验证发布结果**：`npm view @lemonsleet/dsh-selection-assistant version` 应返回 `0.1.0`
-- [ ] **验证可安装**：`dsh plugin --profile desktop add @lemonsleet/dsh-selection-assistant` 能装上
-- [ ] **提交收录**：<https://github.com/polang233/dsh-plugin-index/issues/new?template=plugin-add.yml>
-  表单只要求「npm 包名**或**仓库地址」，两者不同名不影响。截图可选，可拖入 `docs/images/` 的真实截图（1–6 张，每张配一句说明）。
+- [x] **npm 发布**：`@lemonsleet/dsh-selection-assistant@0.1.0` 已上线
+  <https://www.npmjs.com/package/@lemonsleet/dsh-selection-assistant>
+  `PUT` 返回 202（已接受、异步处理），约 1 分钟后 registry 可查
+- [x] **验证发布结果**：`npm view` 返回 `0.1.0`，`latest` 指向它，MIT，27 文件 / 884.2 KB
+- [x] **验证可安装**：在干净临时目录 `npm install @lemonsleet/dsh-selection-assistant@0.1.0` 成功；
+      `client.js` 与本地构建 SHA256 一致；包名与 `cordis.patch.yml` 的 `name` 一致
+
+### 经历过的问题（备查）
+
+- 2026-11-29 用恢复码登录 npm 网站，触发 72 小时只读保护（12-02 11:44 解除）。根因是 2FA 用安全密钥、产不出 CLI 需要的 TOTP，详见 D-016
+- 停用期间既有 token 被撤销，需重新创建
+- **token 必须选 `Read and write (publish and stage)`**，不是 `(stage only)`——后者只能暂存，不能直接发布，会留下 `0.0.0-stage` 占位版本
+- **Bypass 2FA 必须勾**，否则 CLI 拿不到验证码
+- **Organizations 权限设为 `No access`**：组织权限只管成员与设置，不给予发布权限；选它会要求指定组织否则无法提交
+- 探测发布权限时 `PUT` 返回 **402** 属正常（scope 首次发布前的占位响应），不代表无权限
+
+### 待办
+
+- [ ] **提交市场收录**：<https://github.com/polang233/dsh-plugin-index/issues/new?template=plugin-add.yml>
+  表单只要求「npm 包名**或**仓库地址」。截图可选，可拖入 `docs/images/` 的真实截图（1–6 张，每张配一句说明）
+- [ ] **重设 2FA 为认证器 App（TOTP）**：下次发布不再依赖 bypass token
+  <https://www.npmjs.com/settings/lemonsleet/profile> → 双因素身份验证 → 修改 → 选认证器 App → 扫码
+  **同时重新生成恢复码**——旧的 5 个已在对话中暴露
+- [ ] **删除已暴露的 `dsh-publish` token**：<https://www.npmjs.com/settings/lemonsleet/tokens>
+- [ ] **处理 `0.0.0-stage`**：stage-only token 留下的占位版本，不影响安装，可 deprecate 标记
+- [ ] **长期**：Bypass 2FA 的 token 自 2027-01 起不能再用于直接发布（npm 页面警告），届时必须改用 TOTP
 
 ## 七、待验证
 
