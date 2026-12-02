@@ -14,7 +14,7 @@
 | 市场合规 | ✅ 完成（MIT、图标、双语描述、真实截图） |
 | GitHub 仓库 | ✅ 完成（已公开并推送） |
 | npm 发布 | ✅ 完成（0.1.0 已发布并验证可安装） |
-| 市场收录 | ⏸ 待提交 Issue |
+| 市场收录 | ✅ 已提交 Issue #939，等维护者审核 |
 
 ---
 
@@ -102,8 +102,9 @@
 
 ### 待办
 
-- [ ] **提交市场收录**：<https://github.com/polang233/dsh-plugin-index/issues/new?template=plugin-add.yml>
-  表单只要求「npm 包名**或**仓库地址」。截图可选，可拖入 `docs/images/` 的真实截图（1–6 张，每张配一句说明）
+- [x] **提交市场收录**：Issue <https://github.com/polang233/dsh-plugin-index/issues/939>（2026-12-02）
+  正文用纯中文，附 4 张真实截图（指向 GitHub raw 链接）。等维护者审核合并进索引。
+  索引不是自动抓 npm 的，是人工审核的 GitHub 仓库，所以发布 npm 后仍需这一步。
 - [ ] **重设 2FA 为认证器 App（TOTP）**：下次发布不再依赖 bypass token
   <https://www.npmjs.com/settings/lemonsleet/profile> → 双因素身份验证 → 修改 → 选认证器 App → 扫码
   **同时重新生成恢复码**——旧的 5 个已在对话中暴露
